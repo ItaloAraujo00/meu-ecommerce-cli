@@ -1,0 +1,5 @@
+# Ignora a pasta do ambiente virtual para não subir para o GitHub
+.venv/
+
+# Ignora os arquivos temporários de compilação do Python
+__pycache__/
