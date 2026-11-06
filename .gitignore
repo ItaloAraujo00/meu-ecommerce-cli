@@ -1,5 +1,15 @@
-# Ignora a pasta do ambiente virtual para não subir para o GitHub
+# Ambiente Virtual
 .venv/
 
-# Ignora os arquivos temporários de compilação do Python
+# Python Bytecode e arquivos compilados
 __pycache__/
+*.py[cod]
+*$py.class
+
+# Caches de ferramentas de desenvolvimento
+.pytest_cache/
+.ruff_cache/
+
+# Arquivos do Sistema Operacional 
+.DS_Store
+Thumbs.db

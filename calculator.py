@@ -1,4 +1,5 @@
-from data import produtos_catalogo
+from data import carregar_produtos
+
 
 def analisar_item(produto):
     nome = produto.get("nome")
@@ -7,7 +8,7 @@ def analisar_item(produto):
 
     valor_bruto = preco * estoque
     if estoque > 10:
-        valor_final = valor_bruto * 90
+        valor_final = valor_bruto * 0.90
         tem_desconto = True
     else:
         valor_final = valor_bruto

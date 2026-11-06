@@ -1,0 +1,38 @@
+[
+    {
+        "id": 1,
+        "nome": "Teclado Mecânico RGB",
+        "preco": 350.0,
+        "estoque": 10
+    },
+    {
+        "id": 2,
+        "nome": "Mouse Gamer Wireless",
+        "preco": 150.0,
+        "estoque": 12
+    },
+    {
+        "id": 3,
+        "nome": "Monitor Ultrawide 29 polegadas",
+        "preco": 1200.0,
+        "estoque": 2
+    },
+    {
+        "id": 4,
+        "nome": "Headset Surround 7.1",
+        "preco": 280.0,
+        "estoque": 8
+    },
+    {
+        "id": 6,
+        "nome": "mouse ergonomico",
+        "preco": 70.0,
+        "estoque": 20
+    },
+    {
+        "id": 7,
+        "nome": "teclado ergonomico",
+        "preco": 250.0,
+        "estoque": 9
+    }
+]
