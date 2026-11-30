@@ -1,98 +1,121 @@
-from data import carregar_produtos, salvar_produtos
+from sqlalchemy.exc import SQLAlchemyError
+from sqlmodel import Session, select
+
+from database import engine
+from models import Produto
 
 
-def cadastrar_produto(nome: str, preco_str: str, estoque_str: str) -> tuple[bool, str]:
-
-    if not nome.strip() or nome.strip().isdigit():
-        return False, "o nome nao pode esta vazio ou conter apenas numeros"
+def _validar_dados_produto(
+    nome: str, preco_str: str, estoque_str: str
+) -> tuple[bool, str, tuple[str, float, int] | None]:
+    nome_limpo = nome.strip()
+    if not nome_limpo or nome_limpo.isdigit():
+        return (
+            False,
+            "Nome invalido. O produto precisa de um nome textual.",
+            None,
+        )
 
     try:
-        preco = float(preco_str)
-        if preco < 0:
-            return False, "o preco nao pode ser negativo"
+        preco = float(preco_str.replace(",", ".").strip())
+        estoque = int(estoque_str.strip())
     except ValueError:
-        return (False, "Preco invalido. digite apenas números (ex: 150.50 ou 150).")
+        return (
+            False,
+            "Preco ou estoque invalidos. Digite apenas numeros.",
+            None,
+        )
 
-    try:
-        estoque = int(estoque_str)
-        if estoque < 0:
-            return False, "O estoque não pode ser negativo."
-    except ValueError:
-        return (False, "Estoque invalido, digite apenas numeros inteiros (ex: 10)")
+    if preco <= 0:
+        return False, "O preco deve ser maior que zero.", None
 
-    catalogo = carregar_produtos()
+    if estoque < 0:
+        return False, "O estoque nao pode ser negativo.", None
 
-    novo_id = len(catalogo) + 1
-    novo_produto = {
-        "id": novo_id,
-        "nome": nome.strip(),
-        "preco": preco,
-        "estoque": estoque,
-    }
+    return True, "", (nome_limpo, preco, estoque)
 
-    catalogo.append(novo_produto)
-    salvar_produtos(catalogo)
 
-    return True, f"Produto '{nome}' cadastrado com sucesso!"
+def listar_produtos() -> list[Produto]:
+    with Session(engine) as session:
+        comando = select(Produto)
+        return list(session.exec(comando).all())
+
+
+def cadastrar_produto(
+    nome: str, preco_str: str, estoque_str: str
+) -> tuple[bool, str]:
+    valido, msg_erro, dados = _validar_dados_produto(
+        nome, preco_str, estoque_str
+    )
+    if not valido or dados is None:
+        return False, msg_erro
+
+    nome_limpo, preco, estoque = dados
+
+    with Session(engine) as session:
+        try:
+            novo_produto = Produto(
+                nome=nome_limpo, preco=preco, estoque=estoque
+            )
+            session.add(novo_produto)
+            session.commit()
+            session.refresh(novo_produto)
+            return (
+                True,
+                f"Produto '{novo_produto.nome}' cadastrado com ID {novo_produto.id}.",
+            )
+        except SQLAlchemyError as erro:
+            session.rollback()
+            return False, f"Erro ao salvar no banco de dados: {erro}"
 
 
 def atualizar_produto(
     id_produto: int, novo_nome: str, novo_preco_str: str, novo_estoque_str: str
 ) -> tuple[bool, str]:
+    valido, msg_erro, dados = _validar_dados_produto(
+        novo_nome, novo_preco_str, novo_estoque_str
+    )
+    if not valido or dados is None:
+        return False, msg_erro
 
-    if not novo_nome.strip() or novo_nome.strip().isdigit():
-        return False, " O nome não pode estar vazio ou conter apenas números."
+    nome_limpo, preco, estoque = dados
 
-    try:
-        preco = float(novo_preco_str)
-        if preco < 0:
-            return False, " O preço não pode ser negativo."
-    except ValueError:
-        return (
-            False,
-            " Preço inválido. Digite apenas números (ex: 150.50 ou 150).",
-        )
+    with Session(engine) as session:
+        produto = session.get(Produto, id_produto)
+        if not produto:
+            return False, f"Produto com ID {id_produto} nao encontrado."
 
-    try:
-        estoque = int(novo_estoque_str)
-        if estoque < 0:
-            return False, " O estoque não pode ser negativo."
-    except ValueError:
-        return (
-            False,
-            " Estoque inválido, digite apenas números inteiros (ex: 10).",
-        )
+        try:
+            produto.nome = nome_limpo
+            produto.preco = preco
+            produto.estoque = estoque
 
-    #  Carrega o catálogo e busca o produto pelo ID
-    catalogo = carregar_produtos()
-    produto_encontrado = None
-
-    for produto in catalogo:
-        if produto["id"] == id_produto:
-            produto_encontrado = produto
-            break
-
-    if not produto_encontrado:
-        return False, f" Produto com ID {id_produto} não foi encontrado."
-
-    produto_encontrado["nome"] = novo_nome.strip()
-    produto_encontrado["preco"] = preco
-    produto_encontrado["estoque"] = estoque
-
-    salvar_produtos(catalogo)
-
-    return True, f" Produto ID {id_produto} atualizado com sucesso!"
+            session.add(produto)
+            session.commit()
+            session.refresh(produto)
+            return (
+                True,
+                f"Produto ID {id_produto} ('{produto.nome}') atualizado com sucesso.",
+            )
+        except SQLAlchemyError as erro:
+            session.rollback()
+            return False, f"Erro ao atualizar no banco de dados: {erro}"
 
 
 def deletar_produto(id_produto: int) -> tuple[bool, str]:
+    with Session(engine) as session:
+        produto = session.get(Produto, id_produto)
+        if not produto:
+            return False, f"Produto com ID {id_produto} nao foi encontrado."
 
-    catalogo = carregar_produtos()
-
-    novo_catalogo = [p for p in catalogo if p.get("id") != id_produto]
-
-    if len(novo_catalogo) == len(catalogo):
-        return False, f" Produto com ID {id_produto} não foi encontrado."
-
-    salvar_produtos(novo_catalogo)
-
-    return True, f" Produto ID {id_produto} deletado com sucesso!"
+        try:
+            nome_deletado = produto.nome
+            session.delete(produto)
+            session.commit()
+            return (
+                True,
+                f"Produto ID {id_produto} ('{nome_deletado}') deletado com sucesso.",
+            )
+        except SQLAlchemyError as erro:
+            session.rollback()
+            return False, f"Erro ao deletar no banco de dados: {erro}"

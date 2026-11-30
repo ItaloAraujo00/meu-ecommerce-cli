@@ -1,16 +1,8 @@
-from data import carregar_produtos
+from models import Produto
 
 
-def analisar_item(produto):
-    nome = produto.get("nome")
-    preco = produto.get("preco", 0.0)
-    estoque = produto.get("estoque", 0)
-
-    valor_bruto = preco * estoque
-    if estoque > 10:
-        valor_final = valor_bruto * 0.90
-        tem_desconto = True
-    else:
-        valor_final = valor_bruto
-        tem_desconto = False
-    return nome, valor_bruto, valor_final, tem_desconto
+def analisar_item(produto: Produto) -> tuple[str, float, float, bool]:
+    bruto = produto.preco * produto.estoque
+    com_desconto = bruto > 1000.0
+    final = bruto * 0.90 if com_desconto else bruto
+    return produto.nome, bruto, final, com_desconto
